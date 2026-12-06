@@ -9,11 +9,8 @@
 
 <body>
     <h1>hello, {{name}}</h1>
-    <h2>your playlists:</h2>
-    {%for playlist in playlists["items"]%}
-    <a href="{{playlist.uri}}">{{ playlist.name }}</a>
-    <br>
-    {% endfor %}
+
+    <a href={{url}}/playlists><button>select one of my playlists</button></a>
 </body>
 
 </html>

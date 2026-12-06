@@ -1,10 +1,12 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, session
 import spotipy
 from spotipy.oauth2 import SpotifyOAuth
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
+
+URL = "http://127.0.0.1:5000"
 
 redirectUri=os.getenv("SPOTI_CALLBACK")
 clientId=os.getenv("SPOTI_CLIENT_ID")
@@ -20,6 +22,23 @@ sp_auth = SpotifyOAuth(client_id=clientId,client_secret=clientSecret,redirect_ur
 app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRETKEY")
 
+def error(error):
+    return render_template("errpage.html",url=URL,error=error)
+
+class userconnection:
+    def __init__(self):
+        try:
+            token = session["token"]
+            if not token:
+                token = session["refresh_token"]
+                if not token:
+                    return error("invalid session! please sign in again.")
+        except Exception as e:
+            return error(str(e))
+        self.sp = spotipy.Spotify(auth_manager=sp_auth,auth=token)
+        self.me = self.sp.current_user()
+
+
 @app.route("/")
 def index():
     return render_template("index.html", url = authURL)
@@ -28,7 +47,7 @@ def index():
 def letsgo():
     code= request.args.get("code")
     if not code:
-        return render_template("errpage.html",error = "authentification failed!")
+        return error("authentification failed!")
     try:
         
 
@@ -37,19 +56,32 @@ def letsgo():
         refresh_token = token_info.get("refresh_token")
         session["token"] = access_token
         if refresh_token:
-            session["spotify_refresh_token"] = refresh_token
+            session["refresh_token"] = refresh_token
 
         sp = spotipy.Spotify(auth_manager=sp_auth)
         me = sp.current_user()
-        playlists=sp.current_user_playlists()
     except Exception as e:
-        return render_template("errpage.html",error=str(e))
-    return render_template("confirm.html",name=me["display_name"],playlists=playlists)
+        return error(str(e))
+    return render_template("confirm.html",name=me["display_name"],url=URL)
 
 @app.route("/playlists")
 def getplaylists():
-    if session["token"]:
-        return
+    user = userconnection()
+    userplaylists= user.sp.current_user_playlists()
+    print(user.sp.current_user_playlists(limit=1))   
+    return render_template("listplaylists.html",playlists=userplaylists,name=user.me["display_name"],url=URL)
+
+@app.route("/selectplaylist")
+def selectplaylist():
+    playlist = request.args.get("playlist")
+    user = userconnection()
+    if playlist is None:
+        return error("no playlist to select provided!")
+    return #for now
+
+@app.errorhandler(404)
+def not_found(error):
+    return render_template("404.html",url=URL,error=error)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)

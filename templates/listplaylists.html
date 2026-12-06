@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>playlists</title>
+</head>
+
+<body>
+    {%if name%}
+    <p>signed in as {{name}}</p>
+    {%endif%}
+    <h2>your playlists:</h2>
+    {%for playlist in playlists["items"]%}
+    {% if playlist.images %}
+    <img src="{{ playlist.images[0].url }}">
+    {% else %}
+    <img src="default_cover.jpg">
+    {% endif %}
+    <a href="{{playlist.uri}}">{{playlist.name }}</a>
+    <a href="{{url}}/selectplaylist?playlist={{playlist.uri}}"><button>select</button></a> <br>
+    {% endfor %}
+</body>
+
+</html>
