@@ -8,7 +8,7 @@ load_dotenv()
 
 URL = "http://127.0.0.1:5000"
 
-redirectUri=os.getenv("SPOTI_CALLBACK")
+redirectUri=URL+"/letsgo"
 clientId=os.getenv("SPOTI_CLIENT_ID")
 scope=os.getenv("SCOPE")
 clientSecret=os.getenv("CLIENT_SECRET")
@@ -27,6 +27,7 @@ def error(error):
 
 class userconnection:
     def __init__(self):
+        self.exception = None
         try:
             token = session["token"]
             if not token:
@@ -34,9 +35,10 @@ class userconnection:
                 if not token:
                     return error("invalid session! please sign in again.")
         except Exception as e:
-            return error(str(e))
-        self.sp = spotipy.Spotify(auth_manager=sp_auth,auth=token)
-        self.me = self.sp.current_user()
+            self.exception = e
+        else:
+            self.sp = spotipy.Spotify(auth_manager=sp_auth,auth=token)
+            self.me = self.sp.current_user()
 
 
 @app.route("/")
@@ -67,6 +69,8 @@ def letsgo():
 @app.route("/playlists")
 def getplaylists():
     user = userconnection()
+    if user.exception is not None:
+        return error(user.exception)
     userplaylists= user.sp.current_user_playlists()
     print(user.sp.current_user_playlists(limit=1))   
     return render_template("listplaylists.html",playlists=userplaylists,name=user.me["display_name"],url=URL)
@@ -75,6 +79,8 @@ def getplaylists():
 def selectplaylist():
     playlist = request.args.get("playlist")
     user = userconnection()
+    if user.exception is not None:
+        return error(user.exception)
     if playlist is None:
         return error("no playlist to select provided!")
     return #for now
@@ -85,3 +91,4 @@ def not_found(error):
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
+    #app.run(host='0.0.0.0', port=5000)
